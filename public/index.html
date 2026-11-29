@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Block City Online</title><link rel="stylesheet" href="/styles.css"></head>
+<body>
+  <canvas id="game"></canvas>
+  <main id="lobby" class="panel">
+    <h1>Block City Online</h1><p>An original low-poly browser city. No GTA assets are included.</p>
+    <label>Name <input id="name" maxlength="18" value="Player"></label>
+    <div class="buttons"><button id="create">Create room</button><span>or</span></div>
+    <label>Room code <input id="code" maxlength="6" autocomplete="off" placeholder="ABC234"></label>
+    <button id="join">Join room</button><p id="error" class="error"></p>
+  </main>
+  <aside id="hud" hidden><b id="room"></b><span id="status">Connecting…</span><span>WASD move · mouse look · Shift run</span></aside>
+  <section id="bridge" class="panel small" hidden><button id="closeBridge">×</button><h2>Native bridge</h2><p>Put these in the GTA Connected bridge config:</p><code id="bridgeInfo"></code><p>This bridge is experimental; the browser multiplayer works without it.</p></section>
+  <script type="module" src="/game.js"></script>
+</body></html>
