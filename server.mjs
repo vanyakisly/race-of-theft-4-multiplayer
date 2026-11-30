@@ -65,6 +65,7 @@ async function staticFile(pathname, res) {
   const table = {
     "/": ["index.html", "text/html; charset=utf-8"],
     "/game.js": ["game.js", "text/javascript; charset=utf-8"],
+    "/lobby.js": ["lobby.js", "text/javascript; charset=utf-8"],
     "/styles.css": ["styles.css", "text/css; charset=utf-8"]
   };
   if (pathname === "/vendor/three.module.js") {
