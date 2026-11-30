@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, "public");
+const THREE = path.join(ROOT, "node_modules", "three", "build", "three.module.js");
 const rooms = new Map();
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 4174);
@@ -66,6 +67,11 @@ async function staticFile(pathname, res) {
     "/game.js": ["game.js", "text/javascript; charset=utf-8"],
     "/styles.css": ["styles.css", "text/css; charset=utf-8"]
   };
+  if (pathname === "/vendor/three.module.js") {
+    const data = await readFile(THREE);
+    res.writeHead(200, { ...commonHeaders, "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=31536000, immutable" });
+    res.end(data); return true;
+  }
   const item = table[pathname];
   if (!item) return false;
   const data = await readFile(path.join(PUBLIC, item[0]));
@@ -80,17 +86,6 @@ export function createServer() {
     try {
       if (req.method === "GET" && await staticFile(url.pathname, res)) return;
       if (url.pathname === "/api/health") return json(res, 200, { ok: true });
-
-      if (url.pathname === "/api/rooms" && req.method === "POST") {
-        const data = await body(req);
-        const name = String(data.name || "Host").trim();
-        if (!NAME.test(name)) return json(res, 400, { error: "Use 2–18 letters, numbers, spaces, _ or -." });
-        let code; do code = roomCode(); while (rooms.has(code));
-        const playerToken = token(), bridgeKey = token(18), id = token(8);
-        const player = { id, token: playerToken, name, color: "#ffd166", state: { x: 0, z: 0, heading: 0, action: "idle" }, seen: Date.now() };
-        rooms.set(code, { code, bridgeKey, players: new Map([[id, player]]), nativePlayers: [], updatedAt: Date.now() });
-        return json(res, 201, { code, playerId: id, playerToken, bridgeKey });
-      }
 
       const join = url.pathname.match(/^\/api\/rooms\/([A-Z2-9]{6})\/join$/);
       if (join && req.method === "POST") {
@@ -119,8 +114,12 @@ export function createServer() {
 
       const bridge = url.pathname.match(/^\/api\/bridge\/([A-Z2-9]{6})\/([A-Za-z0-9_-]{24})\/sync$/);
       if (bridge && req.method === "POST") {
-        const room = rooms.get(bridge[1]);
-        if (!room || !equal(room.bridgeKey, bridge[2])) return json(res, 403, { error: "Bridge rejected." });
+        let room = rooms.get(bridge[1]);
+        if (!room) {
+          room = { code: bridge[1], bridgeKey: bridge[2], players: new Map(), nativePlayers: [], updatedAt: Date.now() };
+          rooms.set(bridge[1], room);
+        }
+        if (!equal(room.bridgeKey, bridge[2])) return json(res, 403, { error: "Bridge rejected." });
         const data = await body(req);
         room.nativePlayers = Array.isArray(data.nativePlayers) ? data.nativePlayers.slice(0, 8).map((p, index) => ({ id: `native-${index}`, name: String(p.name || "Native player").slice(0, 18), ...safeState(p) })) : [];
         room.updatedAt = Date.now();
